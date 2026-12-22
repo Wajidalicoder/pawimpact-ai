@@ -1,17 +1,12 @@
-# PawImpact AI — browser-only public demonstration
+# PawImpact AI — public research prototype
 
-PawImpact AI predicts slow-adoption risk from a profile using a trained CatBoost classifier and estimates photo popularity from a MobileNetV3 feature extractor and CatBoost regressor. The static version exports the trained numeric tree splits and CNN to run inference inside the visitor's browser. The image is processed locally; no paid inference API is used.
+Live demo: https://wajidalicoder.github.io/pawimpact-ai/
 
-The displayed 24 pet profiles are entirely invented and scored by the trained adoption model. They are not active rescue appeals. Real historical rows, original images, identifiers and rescuer records are not included in this static bundle. Model use and distribution remain subject to the relevant dataset/competition and model licenses; check these before public sharing.
+PawImpact AI uses CatBoost for slow-adoption risk ranking and offers a browser-local simulated fundraiser. The 24 profiles are invented. This public release uses real trained adoption trees, a manual photo-improvement checklist, a simulated contribution ledger and a scenario calculator. It does not perform CNN inference or real payments.
 
-## Browser testing
+The offline research pipeline evaluated a frozen MobileNetV3-Small encoder plus CatBoost. Its weights are not distributed here while redistribution conditions are unresolved. The public checklist uses manually selected attributes; it is not an image scoring model. Public verification covers adoption parity, checklist rules and ledger/economic behavior. The full offline CNN parity results are a separate record.
 
-Serve these files through an HTTP server. Open `index.html`. Select an invented profile, record a simulated donation, adjust the adoption profile, upload a JPG/PNG for client-side CNN inference, and try sponsor credits. Open `verify.html` for parity checks on an exported synthetic normalized tensor and original model outputs. Actual image preprocessing in the browser can differ slightly from torchvision/PIL.
+Historical data, original images and identifiers are not exported here. The browser ledger is editable/resettable by visitors; it is not a trusted payment or identity system. Risk scores are not calibrated probabilities, medical urgency, funding need or donation likelihood. Real rollout requires consent, an authenticated server-side ledger, verified payouts, sponsor contracts and pilot validation.
 
-## Deployment
-
-GitHub Pages can serve this static folder, including the original trained tree and CNN representations. The website needs network access initially to load ONNX Runtime Web 1.22.0 from the jsDelivr CDN and retrieve the model assets. No backend or Python server is required after deployment. The browser CPU runs the inference.
-
-The simulator and ledger are hypothetical, local to one browser, editable/resettable and not a shared payment ledger. Daily and budget controls demonstrate logical behavior; they are not actual identity or fraud verification. The original Windows FastAPI version retains its stronger transaction-based demo ledger. A real production fundraising system must add authenticated users, sponsor approvals, persistent authoritative ledger, payment provider and verified payout, privacy and consent processes, and real engagement controls.
-
-No actual payments, sponsors or shelters are verified by this demo. Popularity is not donation conversion, and slow adoption risk is not medical urgency. Model parity does not establish independent accuracy or fundraising lift.
+## Development
+Serve the static site over HTTP. Open index.html and verify.html. No paid inference service or Python backend is needed for this public release. The private FastAPI demo separately uses SQLite. Model assets and code remain subject to their respective terms.
