@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PawImpact AI | Fundraising studio</title>
+<link rel="stylesheet" href="./assets/styles.css?v=6">
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js" defer></script>
+<script src="./assets/static-runtime.js?v=6" defer></script>
+<script src="./assets/app.js?v=6" defer></script>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<a href="#overview" class="brand"><span class="brand-mark" aria-hidden="true">🐾</span><span>PawImpact<span class="brand-ai"> AI</span><small>Fundraising studio</small></span></a>
+<nav aria-label="Main navigation">
+<div class="nav-label">WORKSPACE</div>
+<button class="nav active" data-page="overview"><span aria-hidden="true">◫</span> Overview</button>
+<button class="nav" data-page="campaigns"><span aria-hidden="true">♡</span> Campaign explorer</button>
+<button class="nav" data-page="shelter"><span aria-hidden="true">◎</span> Shelter AI tools</button>
+<button class="nav" data-page="sponsor"><span aria-hidden="true">✧</span> Sponsor lab</button>
+<button class="nav" data-page="simulator"><span aria-hidden="true">▥</span> Fundraising simulator</button>
+<div class="nav-label second">SYSTEM</div>
+<a class="nav" href="./verify.html"><span aria-hidden="true">↗</span> Run browser verification</a>
+</nav>
+<div class="sidebar-note"><span class="tiny-dot"></span> Browser-local demo<p>Browser CPU · MYR · Local simulation</p></div>
+</aside>
+<main id="main">
+<header class="topbar"><button id="menu" aria-label="Toggle navigation" class="menu">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div id="connection" class="connection" role="status"><i></i> Connecting</div></header>
+<div class="content">
+<div class="notice"><strong>Browser-local simulation</strong><span>Invented pet profiles, browser-local demo credits; no real payments or active rescue appeals. Data may be reset or modified.</span></div>
+<section id="page-overview" class="page">
+<div class="hero">
+<div class="hero-inner"><span class="eyebrow">DATA-DRIVEN ANIMAL WELFARE</span><h1>Help every pet<br>get noticed.</h1><p>Use machine learning to find overlooked profiles, improve campaign photos and explore low-cost ways to fund rescue care.</p><div class="hero-actions"><button class="btn primary" data-go="campaigns">Explore profiles <span>→</span></button><button class="btn soft" data-go="shelter">Open AI tools</button></div></div>
+<div class="hero-side"><div class="hero-chip">PREDICTED ADOPTION RISK</div><div class="hero-diagram"><div class="rings"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><span>🐾</span></div></div><div class="hero-meta"><span>Profile signals</span><span>AI prioritization</span></div></div>
+</div>
+<div class="section-top"><div><h2>Impact at a glance</h2><p>Synthetic profiles and your browser’s virtual ledger.</p></div><button class="btn link-btn" id="refresh-overview">↻ Refresh</button></div>
+<div class="metrics">
+<article class="metric"><div class="metric-label">Synthetic profiles <span>◫</span></div><strong id="m-profiles">—</strong><small>Ranked by adoption model</small></article>
+<article class="metric"><div class="metric-label">Priority support <span>♡</span></div><strong id="m-priority">—</strong><small>Higher predicted slow-adoption risk</small></article>
+<article class="metric"><div class="metric-label">Demo donations <span>↗</span></div><strong id="m-donations">—</strong><small id="m-donation-count">Simulated contributions</small></article>
+<article class="metric"><div class="metric-label">Sponsor credits <span>✧</span></div><strong id="m-sponsors">—</strong><small id="m-sponsor-count">Demo rewarded actions</small></article>
+</div>
+<div class="split overview-grid">
+<article class="panel"><div class="panel-head"><div><h3>Adoption risk distribution</h3><p>Invented demo profiles</p></div><span class="tag">CatBoost</span></div><div id="risk-chart" class="risk-chart"><p>Loading profile counts…</p></div><p class="muted footnote">Risk is not medical urgency or a calibrated probability.</p></article>
+<article class="panel"><div class="panel-head"><div><h3>Funding breakdown</h3><p>Simulated ledger only</p></div><span class="tag green">MYR</span></div><div class="fund-total" id="fund-total">—</div><div id="fund-bar" class="fund-bar"><div></div><div></div></div><div class="legend"><span><i class="dot green-dot"></i> Direct donations <b id="fund-donation">—</b></span><span><i class="dot gold-dot"></i> Sponsor credits <b id="fund-sponsor">—</b></span></div><button class="btn outline full" data-go="sponsor">Manage sponsor demo →</button></article>
+</div>
+<div class="section-top"><div><h2>Explore overlooked profiles</h2><p>Top-ranked invented profiles scored by the trained model.</p></div><button class="btn link-btn" data-go="campaigns">View all →</button></div>
+<div id="featured" class="cards"></div>
+</section>
+<section id="page-campaigns" class="page" hidden>
+<div class="page-heading"><span class="eyebrow">DONOR WORKSPACE</span><h1>Campaign explorer</h1><p>Browse synthetic profiles by predicted slow-adoption risk and record a simulated contribution.</p></div>
+<div class="panel filters"><label>Animal type<select id="filter-type"><option>All</option><option>Dog</option><option>Cat</option></select></label><label>Minimum risk score <b id="risk-value">0</b><input id="min-risk" type="range" min="0" max="100" value="0"></label><button id="apply-filters" class="btn primary">Apply filters</button></div>
+<div class="section-top"><div><h2 id="campaign-count">Matching profiles</h2><p>Profiles are ranked by model score, not urgent medical need.</p></div><div class="pager"><button id="prev-page" class="btn outline">← Previous</button><button id="next-page" class="btn outline">Next →</button></div></div>
+<div id="campaign-list" class="cards"></div>
+</section>
+<section id="page-shelter" class="page" hidden>
+<div class="page-heading"><span class="eyebrow">SHELTER WORKSPACE</span><h1>AI assessment tools</h1><p>Test a new pet profile or image with your trained CPU models. Predictions support review, not automatic aid eligibility.</p></div>
+<div class="tabs"><button class="tab active" data-tab="adoption">Adoption risk</button><button class="tab" data-tab="photo">Photo optimizer</button></div>
+<div id="tab-adoption" class="split ai-grid"><article class="panel"><div class="panel-head"><div><h3>Pet profile</h3><p>Edit the sample inputs below.</p></div><button id="reset-profile" class="btn link-btn">Reset sample</button></div>
+<form id="adoption-form"><div class="form-grid" id="profile-fields"></div><details class="advanced" open><summary>Dataset attributes &amp; codes</summary><p class="muted footnote">Breed, color and state codes follow the training dataset. Use the original labels when entering your own profile.</p><div class="form-grid" id="advanced-fields"></div></details><button class="btn primary full" type="submit">Predict adoption risk</button></form></article>
+<article class="panel result-panel"><div class="panel-head"><div><h3>Risk assessment</h3><p>CatBoost · 25 input features</p></div><span class="tag">CPU</span></div><div id="adoption-result" class="empty-result"><span class="empty-icon">◎</span><h3>Ready for a profile</h3><p>Run the assessment to view risk score and level.</p></div></article></div>
+<div id="tab-photo" class="split ai-grid" hidden><article class="panel"><div class="panel-head"><div><h3>Campaign photo</h3><p>Upload a JPEG or PNG up to 5 MB.</p></div></div><form id="photo-form"><label class="upload-zone" for="photo-file"><img id="photo-preview" alt="Selected pet photo preview" hidden><span id="upload-prompt"><span class="empty-icon">▧</span><strong>Choose a pet image</strong><small>JPEG or PNG · max 5 MB</small></span></label><input type="file" id="photo-file" accept="image/jpeg,image/png" required><p class="muted">Manually select any attributes present in your photo. They are not automatically detected.</p><div class="attributes" id="photo-attributes"></div><button class="btn primary full">Analyze photo</button></form></article>
+<article class="panel result-panel"><div class="panel-head"><div><h3>Photo score</h3><p>MobileNetV3 + CatBoost · 588 features</p></div><span class="tag">CPU</span></div><div id="photo-result" class="empty-result"><span class="empty-icon">▧</span><h3>Ready for an image</h3><p>Upload a photo to estimate Pawpularity and view suggestions.</p></div></article></div>
+</section>
+<section id="page-sponsor" class="page" hidden>
+<div class="page-heading"><span class="eyebrow">SPONSOR WORKSPACE</span><h1>Sponsor lab</h1><p>Explore capped micro-rewards for simulated engagement. No real sponsor money or verified engagement.</p></div>
+<div class="metrics three"><article class="metric"><div class="metric-label">Virtual budget</div><strong id="s-budget">—</strong><small>This browser’s virtual ledger</small></article><article class="metric"><div class="metric-label">Remaining budget</div><strong id="s-remaining">—</strong><small>Protected by browser demo rules</small></article><article class="metric"><div class="metric-label">Credited actions</div><strong id="s-actions">—</strong><small id="s-rejected">Duplicate and cap checks</small></article></div>
+<div class="split"><article class="panel"><div class="panel-head"><div><h3>Record an engagement</h3><p>Select a synthetic profile and demo action.</p></div></div><form id="sponsor-form"><label>Synthetic profile<select id="sponsor-campaign" required></select></label><label>Action<select id="sponsor-action"><option value="campaign_view">Campaign view</option><option value="care_quiz">Care quiz (simulated completion)</option><option value="share_intent">Share intent</option></select></label><p class="muted">RM 0.10 per accepted action · Maximum 5 credited actions per demo actor per UTC day. Self-declared demo identity; not real anti-bot verification.</p><button class="btn primary full">Simulate sponsor engagement</button></form><div id="sponsor-result" class="response" role="status" hidden></div></article><article class="panel"><h3>Budget utilization</h3><p class="muted">Credits cannot exceed the virtual budget.</p><div class="budget-usage"><strong id="s-credit">—</strong><span id="s-percent">—</span></div><div class="progress"><div id="s-progress"></div></div><div class="callout"><b>How abuse protection works</b><p>Duplicate actions receive zero credit. Daily actor limits and the browser budget are enforced localally by SQLite. These are demo controls, not production-level identity verification.</p></div></article></div>
+</section>
+<section id="page-simulator" class="page" hidden>
+<div class="page-heading"><span class="eyebrow">ECONOMICS WORKSPACE</span><h1>Fundraising simulator</h1><p>Estimate potential monthly fundraising economics under editable assumptions. No real revenue or cost evidence is implied.</p></div>
+<div class="split ai-grid"><article class="panel"><div class="panel-head"><div><h3>Scenario inputs</h3><p>Adjust assumptions or choose a preset.</p></div></div><div class="presets"><button class="btn outline" data-preset="conservative">Conservative</button><button class="btn outline active-preset" data-preset="expected">Expected</button><button class="btn outline" data-preset="optimistic">Optimistic</button></div><form id="sim-form"><div class="form-grid" id="sim-fields"></div><button class="btn primary full">Calculate scenario</button></form></article><article class="panel result-panel"><h3>Estimated monthly impact</h3><div id="sim-result" class="empty-result"><span class="empty-icon">▥</span><p>Run a scenario to see estimated funds and costs.</p></div></article></div>
+</section>
+<footer>PawImpact AI · Competition prototype <span>Synthetic data • Browser AI inference • No real payment processing</span></footer>
+</div>
+</main></div>
+<dialog id="donation-dialog"><form id="donation-form"><div class="panel-head"><div><h2>Simulate a donation</h2><p id="donation-name"></p></div><button type="button" id="close-dialog" class="close" aria-label="Close">×</button></div><div class="callout">No payment is processed. This only records a demo contribution in your browser storage.</div><label>Demo amount (RM)<input id="donation-amount" type="number" value="15" min="1" max="1000" step="0.01" required></label><div class="presets"><button type="button" class="btn outline amount" data-amount="5">RM 5</button><button type="button" class="btn outline amount" data-amount="15">RM 15</button><button type="button" class="btn outline amount" data-amount="30">RM 30</button></div><button type="submit" class="btn primary full">Record demo donation</button><div id="donation-result" class="response" role="status" hidden></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
