@@ -49,74 +49,43 @@
    return {simulation:true,currency:"MYR",expected_donors:donors,direct_donations_rm:round(direct),gross_funds_rm:round(gross),payment_fee_rm:round(fee),total_cost_rm:round(cost),net_funds_rm:round(gross-cost),assumptions:p}
  }
  function suggestions(a){return [["Blur",1,"Use a sharper image"],["Face",0,"Show the pet's face clearly"],["Eyes",0,"Make the pet's eyes visible"],["Occlusion",1,"Avoid objects blocking the pet"],["Near",0,"Try a closer photo"]].filter(([k,v])=>a[k]===v).map(i=>i[2])}
- const exported={evalTrees,features,risk,riskLevel,transact,ledgerSummary,simulate};
+ const exported={evalTrees,features,risk,riskLevel,transact,ledgerSummary,simulate,suggestions};
  if(typeof module!=="undefined"&&module.exports){module.exports=exported;return}
  let dataPromise,sessionPromise,storageError=false;
  const asset=path=>new URL("./models/"+path,document.baseURI).href;
  async function json(name){const r=await fetch(asset(name));if(!r.ok)throw Error("Missing model asset: "+name);return r.json()}
- async function getData(){if(!dataPromise)dataPromise=Promise.all([json("config.json"),json("campaigns.json"),json("adoption.json"),json("photo.json")]).then(([config,campaigns,adoption,photo])=>({config,campaigns,adoption,photo})).catch(e=>{dataPromise=null;throw e});return dataPromise}
- async function session(){
-   if(!sessionPromise){
-     if(!root.ort)throw Error("ONNX Runtime Web could not load. Check internet access and refresh.");
-     root.ort.env.wasm.numThreads=1;
-     root.ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
-     sessionPromise=root.ort.InferenceSession.create(asset("mobilenet_features.onnx"),{executionProviders:["wasm"],graphOptimizationLevel:"all"}).catch(e=>{sessionPromise=null;throw Error("CNN initialization failed: "+e.message)})
-   }
-   return sessionPromise
- }
- async function cnn(x){
-   const s=await session(),t=new root.ort.Tensor("float32",x,[1,3,224,224]);
-   const result=await s.run({[s.inputNames[0]]:t});const v=Array.from(result[s.outputNames[0]].data);
-   if(v.length!==576||v.some(n=>!Number.isFinite(n)))throw Error("Unexpected CNN output");return v
- }
- async function pixels(file){
-   if(!file||file.size===0||file.size>5*1024*1024||!["image/jpeg","image/png"].includes(file.type))throw Error("Choose a JPEG or PNG up to 5 MB");
-   const img=await createImageBitmap(file);
-   try{
-     if(img.width*img.height>16000000)throw Error("Image exceeds 16 million pixels");
-     // Torchvision: shorter side 256, then center crop 224. Canvas interpolation may differ slightly from PIL.
-     const ratio=256/Math.min(img.width,img.height),w=Math.max(256,Math.floor(img.width*ratio)),h=Math.max(256,Math.floor(img.height*ratio));
-     if(w*h>25000000)throw Error("Image aspect ratio too extreme");
-     const c=document.createElement("canvas");c.width=224;c.height=224;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-     ctx.fillStyle="#000";ctx.fillRect(0,0,224,224);ctx.drawImage(img,-Math.round((w-224)/2),-Math.round((h-224)/2),w,h);
-     const rgba=ctx.getImageData(0,0,224,224).data,n=224*224,out=new Float32Array(3*n),mean=[.485,.456,.406],std=[.229,.224,.225];
-     for(let i=0;i<n;i++)for(let ch=0;ch<3;ch++)out[ch*n+i]=(rgba[i*4+ch]/255-mean[ch])/std[ch];
-     return out;
-   }finally{img.close()}
- }
+ async function getData(){if(!dataPromise)dataPromise=Promise.all([json("config.json"),json("campaigns.json"),json("adoption.json")]).then(([config,campaigns,adoption])=>({config,campaigns,adoption})).catch(e=>{dataPromise=null;throw e});return dataPromise}
  function rows(){try{return parseLedger(localStorage.getItem(key))}catch{storageError=true;throw Error("Browser storage is blocked. Enable local storage for the simulated ledger.")}}
  function save(r){try{localStorage.setItem(key,JSON.stringify(r))}catch{storageError=true;throw Error("Unable to save demo ledger. No real payment was made.")}}
  async function lockedWrite(fn){if(navigator.locks?.request)return navigator.locks.request(key,fn);return fn()}
  async function api(path,options={}){
-   const {config,campaigns,adoption,photo}=await getData();
+   const {config,campaigns,adoption}=await getData();
    const url=new URL(path,location.origin),route=url.pathname,p=options.body instanceof FormData?options.body:options.body?JSON.parse(options.body):null;
    if(route==="/api/health")return {status:"local_demo_ready",campaign_count:campaigns.length,simulation:true,actual_payments:false,models:{device:"browser CPU",network_downloads:true}};
    if(route==="/api/demo/analytics"){return {...ledgerSummary(rows()),historical_profile_count:campaigns.length,risk_distribution:Object.fromEntries(["High","Medium","Low"].map(k=>[k,campaigns.filter(c=>c.risk_level===k).length]))}}
    if(route==="/api/campaigns"){const type=url.searchParams.get("animal_type")||"All",min=Number(url.searchParams.get("min_risk")||0),limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||20))),offset=Math.max(0,Number(url.searchParams.get("offset")||0));const selected=campaigns.filter(c=>(type==="All"||c.animal_type===type)&&c.risk_score>=min);return {total:selected.length,items:selected.slice(offset,offset+limit),limit,offset,demo_only:true}}
    if(route==="/api/predict/adoption"){const score=risk(adoption,p,config.adoption_features);return {risk_score:score,risk_level:riskLevel(score),feature_count:config.adoption_features.length,model:"CatBoostClassifier (browser)",not_medical_urgency:true}}
-   if(route==="/api/predict/photo"){
-     const attrs=JSON.parse(p.get("attributes"));const a=config.photo_attributes.map(k=>attrs[k]);if(a.some(v=>v!==0&&v!==1))throw Error("Select valid binary photo attributes");
-     const v=await cnn(await pixels(p.get("image")));const pred=evalTrees(photo,v.concat(a));return {photo_score:Math.max(1,Math.min(100,pred)),raw_prediction:pred,feature_count:588,model:"MobileNetV3 + CatBoost (browser)",suggestions:suggestions(attrs),not_donation_prediction:true};
+   if(route==="/api/predict/photo")throw Error("CNN public inference is unavailable pending redistribution permission.");
+   if(route==="/api/demo/photo-checklist"){
+     if(!p||config.photo_attributes.some(k=>p[k]!==0&&p[k]!==1))throw Error("Select valid binary photo attributes");
+     return {suggestions:suggestions(p),method:"manual-rule-checklist",numeric_score_available:false};
    }
    if(route==="/api/demo/donations"||route==="/api/demo/engagement")return lockedWrite(()=>{const r=rows();const out=transact(r,route.endsWith("donations")?"donation":"engagement",p,campaigns);save(r);return out});
    if(route==="/api/demo/simulate")return simulate(p);
    throw Error("Not available in the static demo");
  }
  async function selfTest(){
-   const {config,campaigns,adoption,photo}=await getData(),fixture=await json("parity_fixture.json");
+   const {config,campaigns,adoption}=await getData();
+   const fixture={"adoption_profile":{"Type":2,"Name":"Demo cat","Age":6,"Breed1":299,"Breed2":0,"Gender":1,"Color1":1,"Color2":7,"Color3":0,"MaturitySize":1,"FurLength":1,"Vaccinated":1,"Dewormed":1,"Sterilized":3,"Health":1,"Quantity":1,"Fee":0,"State":41326,"VideoAmt":0,"PhotoAmt":2,"Description":"A friendly young cat looking for a safe home."},"adoption_score":57.47762630428471};
    const checks=[];const add=(name,passed,detail)=>checks.push({name,passed,detail});
    try{const pred=risk(adoption,fixture.adoption_profile,config.adoption_features),err=Math.abs(pred-fixture.adoption_score);add("CatBoost adoption parity",err<.0001,{predicted:pred,reference:fixture.adoption_score,absolute_error:err})}catch(e){add("CatBoost adoption parity",false,e.message)}
-   try{const r=await fetch(asset("cnn_fixture.f32"));if(!r.ok)throw Error("Fixture missing");const input=new Float32Array(await r.arrayBuffer());const v=await cnn(input);
-     const err=Math.max(...v.map((x,i)=>Math.abs(x-fixture.cnn_features[i])));add("MobileNet ONNX normalized tensor parity",err<.002,{max_absolute_error:err});
-     const tree=evalTrees(photo,fixture.cnn_features.concat(fixture.photo_attributes));add("Photo CatBoost exact feature parity",Math.abs(tree-fixture.photo_score)<.0001,{predicted:tree,reference:fixture.photo_score});
-     const hybrid=evalTrees(photo,v.concat(fixture.photo_attributes));add("MobileNet + CatBoost end-to-end normalized tensor parity",Math.abs(hybrid-fixture.photo_score)<.5,{predicted:hybrid,reference:fixture.photo_score,absolute_error:Math.abs(hybrid-fixture.photo_score)});
-   }catch(e){add("CNN / hybrid parity",false,e.message)}
    try{const r=[],id=campaigns[0].campaign_id,b={actor_id:"test",request_id:"x",campaign_id:id,amount_sen:1500};const d=transact(r,"donation",b,campaigns),dup=transact(r,"donation",b,campaigns);
    const a=transact(r,"engagement",{actor_id:"test",request_id:"q",campaign_id:id,action:"care_quiz"},campaigns),ad=transact(r,"engagement",{actor_id:"test",request_id:"q2",campaign_id:id,action:"care_quiz"},campaigns);
-   add("Virtual ledger controls",d.credited_sen===1500&&dup.replayed&&a.credited_sen===10&&ad.credited_sen===0,{summary:ledgerSummary(r),duplicate_status:ad.status});
-   const scenario=simulate({monthly_users:1000,conversion_percent:5,average_donation_rm:15,sponsor_rm:150,hosting_rm:15,payment_fee_percent:3});add("Economic scenario",scenario.net_funds_rm===862.5,scenario)
-   }catch(e){add("Ledger and simulator",false,e.message)}
-   return {checks,passed:checks.filter(c=>c.passed).length,total:checks.length,all_passed:checks.every(c=>c.passed),synthetic_profiles:campaigns.length,browser: navigator.userAgent,scope:"Functional parity on normalized synthetic tensor and simulated local ledger. Not independent model validation or real payment evidence. Canvas preprocessing can differ from PIL."}
+   add("Virtual ledger and duplicate protection",d.credited_sen===1500&&dup.replayed&&a.credited_sen===10&&ad.credited_sen===0,{summary:ledgerSummary(r),duplicate_status:ad.status})
+   }catch(e){add("Virtual ledger and duplicate protection",false,e.message)}
+   try{const scenario=simulate({monthly_users:1000,conversion_percent:5,average_donation_rm:15,sponsor_rm:150,hosting_rm:15,payment_fee_percent:3});add("Economic scenario",scenario.net_funds_rm===862.5,scenario)}catch(e){add("Economic scenario",false,e.message)}
+   try{const tips=suggestions({Blur:1,Face:0,Eyes:0,Occlusion:1,Near:0});add("Manual photo checklist",tips.length===5,{suggestions:tips})}catch(e){add("Manual photo checklist",false,e.message)}
+   return {checks,passed:checks.filter(c=>c.passed).length,total:checks.length,all_passed:checks.every(c=>c.passed),synthetic_profiles:campaigns.length,skipped:["CNN model parity","Hybrid photo prediction parity"],scope:"Public adoption inference and simulated browser ledger; manual checklist only. CNN research was tested locally and is not included in these public checks."}
  }
  root.pawStatic={...exported,api,selfTest};
 })(globalThis);
