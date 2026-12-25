@@ -10,3 +10,32 @@ Historical data, original images and identifiers are not exported here. The brow
 
 ## Development
 Serve the static site over HTTP. Open index.html and verify.html. No paid inference service or Python backend is needed for this public release. The private FastAPI demo separately uses SQLite. Model assets and code remain subject to their respective terms.
+## Reproducibility
+
+Final validated Kaggle notebook:
+https://www.kaggle.com/code/wajidaliburdi/day-7-pawimpact-ai
+
+The notebook runs on CPU and uses the official
+PetFinder competition datasets. All 10 internal
+validation checks passed.
+
+## License and Data Usage
+
+Original project source code is licensed under
+the Apache License 2.0.
+
+PetFinder competition data remains subject to
+its original competition rules and usage terms.
+
+Pretrained MobileNetV3 weights are downloaded
+from the official PyTorch source during notebook
+execution and are not included in the current
+public website distribution.
+
+Third-party software and trained model assets
+remain subject to applicable licensing and
+data-use permissions.
+
+This project is a research prototype using
+synthetic demo profiles and simulated fundraising.
+It does not process actual payments.
